@@ -31,7 +31,7 @@ Deciding is a swipe, and skipping counts: up to three topics from every skipped 
 
 ## Brand Commitments
 
-Name: Swipey. Hand-and-cards mark (`resources/file.svg`). Lime `#C6FF33`, violet `#7D39EB`, slate `#242B32`. Instrument Serif Italic for headings, Instrument Sans for everything else.
+Name: Swipey. Hand-and-cards mark (`resources/file.svg`). Lime `#C6FF33`, violet `#7D39EB`, slate `#242B32`. In the app, Instrument Serif Italic for headings and Instrument Sans for the rest. On the website, Instrument Sans throughout; serif appears only in the logo wordmark and inside the phone.
 
 ## Evidence on Hand
 

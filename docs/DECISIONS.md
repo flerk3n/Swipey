@@ -18,3 +18,4 @@ One or two lines each. Add new ones at the bottom; replace an entry only when th
 - **The site's main action is GitHub.** There is no hosted app or store listing to send people to yet.
 - **MIT licence.** The code is open source with as few conditions as possible.
 - **The website is on Cloudflare Pages at `tryswipey.pages.dev`**, published by hand with `npm run deploy`. It is a Pages project, not a Worker, to keep the `pages.dev` address. `swipey.pages.dev` belongs to someone else.
+- **No serif on the website outside the logo and the phone.** Instrument Sans does the whole page, condensed and heavy for headlines, so the serif stays a mark of the app itself.

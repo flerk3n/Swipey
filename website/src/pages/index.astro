@@ -1,8 +1,8 @@
 ---
 import "@fontsource/instrument-serif/latin-400.css";
 import "@fontsource/instrument-serif/latin-400-italic.css";
-import "@fontsource-variable/instrument-sans/wght.css";
-import serifItalic from "@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2?url";
+import "@fontsource-variable/instrument-sans/wdth.css";
+import sans from "@fontsource-variable/instrument-sans/files/instrument-sans-latin-wdth-normal.woff2?url";
 import { AvoidSentence } from "../components/AvoidSentence";
 import { CopyCommand } from "../components/CopyCommand";
 import { Hero } from "../components/Hero";
@@ -85,7 +85,7 @@ NOTION_DATABASE_ID=`,
     <meta name="description" content={description} />
     <meta name="theme-color" content="#c6ff33" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href={serifItalic} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={sans} as="font" type="font/woff2" crossorigin />
     {Astro.site && <link rel="canonical" href={Astro.site.href} />}
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
