@@ -8,6 +8,8 @@ Last session: 2026-12-27. Overwrite this file at the end of every session.
 - Decks now refill through `POST /generate`, using onboarding topics and skipped ideas. All 20 niches are accepted.
 - Fixed: saved cards coming back, one user being able to change another's ideas, streak and daily target both showing the total saved count, failed scripts showing the description as if it were the script, silent Notion failures, overlapping titles on the script screen.
 - Added `GET /stats`, a backend test suite, and HTTPS-only release builds.
+- Added the MIT licence. The site is set up for https://tryswipey.pages.dev but not published yet.
+- Updated the Python packages; the backend now installs on Python 3.9 to 3.14.
 - Added `AGENTS.md`, `PRODUCT.md` and the files in `docs/`.
 
 ## Checked
@@ -23,7 +25,7 @@ Last session: 2026-12-27. Overwrite this file at the end of every session.
 
 ## Next
 
-See milestone 3 in `docs/PLAN.md`: licence, hosting, and an APK people can install.
+See milestone 3 in `docs/PLAN.md`: an APK people can install. The website does not redeploy on push; run `npm run deploy` in `website/`.
 
 ## Known issues
 

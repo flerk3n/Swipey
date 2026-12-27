@@ -16,3 +16,5 @@ One or two lines each. Add new ones at the bottom; replace an entry only when th
 - **The visitor's swipes drive the page.** The skip words, the open script and the piles all read one shared store, so the page shows how Swipey works using their own choices.
 - **On touch screens the web phone ignores upward swipes**, because they need to scroll the page. The save button does the same job.
 - **The site's main action is GitHub.** There is no hosted app or store listing to send people to yet.
+- **MIT licence.** The code is open source with as few conditions as possible.
+- **The website is on Cloudflare Pages at `tryswipey.pages.dev`**, published by hand with `npm run deploy`. It is a Pages project, not a Worker, to keep the `pages.dev` address. `swipey.pages.dev` belongs to someone else.

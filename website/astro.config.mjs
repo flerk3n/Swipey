@@ -1,9 +1,9 @@
 import react from "@astrojs/react";
 import { defineConfig } from "astro/config";
 
-// SITE_URL is the public address. Social preview images need it; everything else works without.
+// The public address, used for social preview images. Set SITE_URL to host a copy elsewhere.
 export default defineConfig({
-  site: process.env.SITE_URL,
+  site: process.env.SITE_URL ?? "https://tryswipey.pages.dev",
   integrations: [react()],
   devToolbar: { enabled: false },
 });

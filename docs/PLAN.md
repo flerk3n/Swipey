@@ -21,8 +21,8 @@
 ## 3. Show it (current)
 
 - [x] Landing page with a playable copy of the app
-- [ ] Choose a licence and add it to the repository
-- [ ] Host the website and set `SITE_URL`
+- [x] MIT licence
+- [ ] Publish the website at https://tryswipey.pages.dev (`npm run deploy` in `website/`)
 - [ ] Publish an APK on GitHub Releases and link it from the page
 
 ## 4. Accounts and hosting

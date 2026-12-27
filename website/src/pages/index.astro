@@ -54,7 +54,7 @@ const same = Math.round(overlap(seen.words, rerun.words) * 100);
 const steps = [
   {
     title: "Start the server",
-    note: "Python 3.9 or newer. It creates its own database and deals starter decks straight away.",
+    note: "Python 3.9 to 3.14. It creates its own database and deals starter decks straight away.",
     code: `git clone ${REPO_URL}.git
 cd Swipey/backend-swipey
 python3 -m venv .venv && source .venv/bin/activate
@@ -187,8 +187,8 @@ NOTION_DATABASE_ID=`,
         <div class="split">
           <h2>Run it yourself.</h2>
           <p>
-            Swipey is a Kotlin app with a small Python server, and all of it is on GitHub. Swiping
-            the starter decks needs no keys or accounts.
+            Swipey is a Kotlin app with a small Python server. It’s open source under the MIT
+            licence, and swiping the starter decks needs no keys or accounts.
           </p>
         </div>
         <ol>

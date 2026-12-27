@@ -17,6 +17,7 @@ Content ideas dealt as swipeable cards. Three parts: an Android app, a Python AP
 | Website | `npm run dev` | `npm test` | `npm run lint && npm run check` |
 
 Run API commands in `backend-swipey/` with its venv active (`pip install -r requirements-dev.txt`), website commands in `website/`.
+`npm run deploy` publishes the website to https://tryswipey.pages.dev.
 The emulator reaches the API at `10.0.2.2:8000`. For a real phone set `SWIPEY_API_BASE` in `local.properties`.
 
 ## Layout
