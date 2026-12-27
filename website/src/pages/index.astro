@@ -1,0 +1,221 @@
+---
+import "@fontsource/instrument-serif/latin-400.css";
+import "@fontsource/instrument-serif/latin-400-italic.css";
+import "@fontsource-variable/instrument-sans/wght.css";
+import serifItalic from "@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2?url";
+import { AvoidSentence } from "../components/AvoidSentence";
+import { CopyCommand } from "../components/CopyCommand";
+import { Hero } from "../components/Hero";
+import { Icon } from "../components/icons";
+import { Logo } from "../components/Logo";
+import { NicheWall } from "../components/NicheWall";
+import { ScriptSheet } from "../components/ScriptSheet";
+import { overlap } from "../lib/learning";
+import { REPO_URL } from "../lib/site";
+import "../styles/global.css";
+
+const title = "Swipey: swipe until something's worth filming";
+const description =
+  "Swipey deals content ideas for your niche as cards. Keep one and it writes the script. Skip one and the next deck steers away from it.";
+const image = Astro.site && new URL("/og.png", Astro.site).href;
+
+const seen = {
+  title: "Camera shootout: $400 vs $1200",
+  words: [
+    "camera",
+    "blind",
+    "test",
+    "budget",
+    "flagship",
+    "photo",
+    "price",
+    "night",
+    "shootout",
+    "comparison",
+  ],
+};
+const rerun = {
+  title: "Blind camera test: budget or flagship?",
+  words: [
+    "camera",
+    "blind",
+    "test",
+    "budget",
+    "flagship",
+    "photo",
+    "price",
+    "night",
+    "ranking",
+    "zoom",
+  ],
+};
+const same = Math.round(overlap(seen.words, rerun.words) * 100);
+
+const steps = [
+  {
+    title: "Start the server",
+    note: "Python 3.9 or newer. It creates its own database and deals starter decks straight away.",
+    code: `git clone ${REPO_URL}.git
+cd Swipey/backend-swipey
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+./run.sh`,
+  },
+  {
+    title: "Install the app",
+    note: "From the project folder, with an Android emulator running. The README covers using a real phone.",
+    code: "./gradlew installDebug",
+  },
+  {
+    title: "Add your keys",
+    note: "Copy .env.example to .env in backend-swipey, fill in what you want, then restart the server.",
+    code: `GEMINI_API_KEY=      # new ideas and scripts
+NOTION_TOKEN=        # sending to Notion
+NOTION_DATABASE_ID=`,
+  },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#c6ff33" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href={serifItalic} as="font" type="font/woff2" crossorigin />
+    {Astro.site && <link rel="canonical" href={Astro.site.href} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {image && <meta property="og:image" content={image} />}
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">
+      Skip to content
+    </a>
+    <header class="site-head">
+      <a class="brand" href="/">
+        <Logo /> Swipey
+      </a>
+      <nav aria-label="Page">
+        <a href="#learns">How it learns</a>
+        <a href="#scripts">Scripts</a>
+        <a href="#niches">Niches</a>
+        <a href="#run">Run it</a>
+      </nav>
+      <a class="head-repo" href={REPO_URL}>
+        <Icon name="github" size={22} /> GitHub
+      </a>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <h1>Swipe until something’s worth filming.</h1>
+        <Hero client:load />
+      </section>
+
+      <section class="learns" id="learns">
+        <div class="split">
+          <h2>A skip is as useful as a save.</h2>
+          <p>
+            Every time you pass on an idea, Swipey notes up to three things about it. When your deck
+            runs out, those notes go to the model along with your niche and topics.
+          </p>
+        </div>
+        <AvoidSentence client:load />
+        <div class="rerun">
+          <div>
+            <h3>No reruns, either</h3>
+            <p>
+              Each idea is boiled down to ten keywords. If a new one shares 60% or more with
+              something you’ve been dealt, it never reaches your deck.
+            </p>
+          </div>
+          <figure>
+            {[seen, rerun].map((idea, i) => (
+              <div>
+                <p>
+                  <b>{idea.title}</b> {i === 0 ? "already in your deck" : "just written"}
+                </p>
+                <ul>
+                  {idea.words.map((word) => (
+                    <li
+                      class:list={{
+                        shared: seen.words.includes(word) && rerun.words.includes(word),
+                      }}
+                    >
+                      {word}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            <figcaption>{same}% the same, so the second one is dropped.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="scripts" id="scripts">
+        <ScriptSheet client:load>
+          <h2>Keep one and it becomes a script.</h2>
+          <p>
+            Tap Generate on any idea you kept and Swipey writes it out in a first-person voice,
+            ready to film. One more tap files it in your Notion database with its niche, category
+            and tags.
+          </p>
+          <p class="aside">
+            The scripts here are samples. The app writes its own with Gemini, usually 150 to 220
+            words.
+          </p>
+        </ScriptSheet>
+      </section>
+
+      <section class="niche-section" id="niches">
+        <h2>Twenty niches, cut down to what you make.</h2>
+        <p class="lede">
+          Pick a niche, then the topics inside it you care about. Set a pace too: three ideas a
+          week, or one, three or ten a day. The app tracks your progress and your streak.
+        </p>
+        <NicheWall client:load />
+      </section>
+
+      <section class="run" id="run">
+        <div class="split">
+          <h2>Run it yourself.</h2>
+          <p>
+            Swipey is a Kotlin app with a small Python server, and all of it is on GitHub. Swiping
+            the starter decks needs no keys or accounts.
+          </p>
+        </div>
+        <ol>
+          {steps.map((step) => (
+            <li>
+              <div>
+                <h3>{step.title}</h3>
+                <p>{step.note}</p>
+              </div>
+              <CopyCommand client:load code={step.code} label={step.title} />
+            </li>
+          ))}
+        </ol>
+      </section>
+    </main>
+
+    <footer>
+      <Logo className="foot-mark" />
+      <div>
+        <p class="foot-line">Your next idea is in the deck.</p>
+        <div class="foot-actions">
+          <a class="button" href={REPO_URL}>
+            <Icon name="github" size={20} /> View on GitHub
+          </a>
+          <a href="#phone">Back to the phone</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
