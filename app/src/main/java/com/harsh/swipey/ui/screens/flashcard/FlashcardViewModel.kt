@@ -23,7 +23,11 @@ import kotlinx.coroutines.launch
 sealed interface FlashcardUiState {
     data object Loading : FlashcardUiState
     data class Content(val cards: List<IdeaModel>) : FlashcardUiState
-    data object Empty : FlashcardUiState
+    /** Every idea has been swiped. [message] explains why no new ones arrived, if we tried. */
+    data class Empty(val message: String? = null) : FlashcardUiState
+
+    /** New ideas are being written; can take several seconds. */
+    data object Generating : FlashcardUiState
     data class Error(val message: String) : FlashcardUiState
 }
 
@@ -31,10 +35,14 @@ sealed interface FlashcardUiState {
  * Owns the swipe deck and routes swipe/button actions to the [IdeaRepository], which talks
  * to the backend and keeps the shared saved-ideas cache in sync. Swipes are applied to the
  * local queue immediately (optimistic) and persisted in the background.
+ *
+ * When the deck runs out it asks the backend to write more, steered by [topics] and by the
+ * ideas the user has skipped.
  */
 class FlashcardViewModel(
     private val repository: IdeaRepository,
     private val niche: String? = null,
+    private val topics: Set<String> = emptySet(),
 ) : ViewModel() {
 
     private val queue = ArrayDeque<IdeaModel>()
@@ -58,7 +66,7 @@ class FlashcardViewModel(
                 val deck = repository.fetchDeck(niche = niche)
                 queue.clear()
                 queue.addAll(deck)
-                publish()
+                if (queue.isEmpty()) writeNewIdeas() else publish()
             } catch (e: Exception) {
                 _uiState.value = FlashcardUiState.Error(
                     "Couldn't reach the server. Check that the backend is running.",
@@ -79,7 +87,27 @@ class FlashcardViewModel(
     fun likeTop() = topCard()?.let(::like)
     fun saveTop() = topCard()?.let(::save)
 
+    /** Reloads the deck; if nothing is waiting, new ideas are written. */
     fun reset() = loadDeck()
+
+    private suspend fun writeNewIdeas() {
+        val niche = niche ?: return publish()
+        _uiState.value = FlashcardUiState.Generating
+        runCatching { repository.generate(niche, topics) }
+            .onSuccess { ideas ->
+                queue.addAll(ideas)
+                if (queue.isEmpty()) {
+                    _uiState.value = FlashcardUiState.Empty("Nothing new came back. Try again.")
+                } else {
+                    publish()
+                }
+            }
+            .onFailure {
+                _uiState.value = FlashcardUiState.Empty(
+                    "Couldn't write new ideas. Check that a Gemini key is set on the server.",
+                )
+            }
+    }
 
     private fun topCard(): IdeaModel? = queue.firstOrNull()
 
@@ -118,7 +146,7 @@ class FlashcardViewModel(
 
     private fun publish() {
         _uiState.value =
-            if (queue.isEmpty()) FlashcardUiState.Empty
+            if (queue.isEmpty()) FlashcardUiState.Empty()
             else FlashcardUiState.Content(queue.toList())
     }
 
@@ -126,10 +154,11 @@ class FlashcardViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as Application
-                val nicheId = OnboardingPrefs(app).nicheId
+                val prefs = OnboardingPrefs(app)
                 FlashcardViewModel(
                     repository = ServiceLocator.ideaRepository,
-                    niche = NicheMapping.backendNiche(nicheId),
+                    niche = NicheMapping.backendNiche(prefs.nicheId),
+                    topics = prefs.topics,
                 )
             }
         }

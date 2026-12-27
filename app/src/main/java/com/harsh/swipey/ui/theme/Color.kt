@@ -35,7 +35,7 @@ val SwipeyOnLime = Color(0xFF000000)
 val ApproveColor = SwipeyLime
 
 /** Accent violet — card category eyebrows + the "NOPE" / dismiss label. */
-val AccentViolet = Color(0xFF8B5CF6)
+val AccentViolet = Color(0xFFA78BFA)
 
 /** Brand violet used on the visual-heavy Welcome splash (glow blobs, accents). */
 val SwipeyViolet = Color(0xFF7D39EB)
@@ -56,6 +56,9 @@ val SwipeApprove = Color(0xFF22C55E)
 
 /** Left-swipe (dismiss) tints the card red. */
 val SwipeReject = Color(0xFFEF4444)
+
+/** Error copy on [SwipeyBackground]; lighter than [SwipeReject] so small text stays readable. */
+val SwipeyErrorText = Color(0xFFFCA5A5)
 
 // ---------------------------------------------------------------------------
 // Glassmorphic card states (Design.md §3)

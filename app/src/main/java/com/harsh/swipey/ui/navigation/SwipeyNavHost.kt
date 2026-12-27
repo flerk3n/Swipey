@@ -85,6 +85,7 @@ fun SwipeyApp() {
                     prefs.isComplete = true
                     prefs.nicheId = state.selectedNicheId
                     prefs.goalId = state.selectedGoalId
+                    prefs.topics = state.selectedTopics
                     // Best-effort sync to the backend (source of truth across reinstalls).
                     scope.launch {
                         runCatching {

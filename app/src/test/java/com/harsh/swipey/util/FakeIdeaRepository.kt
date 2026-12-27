@@ -3,6 +3,7 @@ package com.harsh.swipey.util
 import com.harsh.swipey.data.SavedIdeasStore
 import com.harsh.swipey.data.model.IdeaModel
 import com.harsh.swipey.data.repository.IdeaRepository
+import com.harsh.swipey.data.repository.SaveStats
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -15,6 +16,13 @@ class FakeIdeaRepository(
 ) : IdeaRepository {
 
     var failDeck: Boolean = false
+    var failEcho: Boolean = false
+    var failGenerate: Boolean = false
+    var generated: List<IdeaModel> = emptyList()
+    var stats: SaveStats = SaveStats()
+
+    /** Niche and topics of the last [generate] call. */
+    var lastGenerate: Pair<String, Set<String>>? = null
 
     override val saved: StateFlow<List<IdeaModel>> = SavedIdeasStore.saved
 
@@ -48,5 +56,18 @@ class FakeIdeaRepository(
     }
 
     override suspend fun expandEcho(ideaId: String): String =
-        deck.firstOrNull { it.id == ideaId }?.description.orEmpty()
+        if (failEcho) throw RuntimeException("network down")
+        else deck.firstOrNull { it.id == ideaId }?.description.orEmpty()
+
+    override suspend fun generate(
+        niche: String,
+        topics: Set<String>,
+        count: Int,
+    ): List<IdeaModel> {
+        lastGenerate = niche to topics
+        if (failGenerate) throw RuntimeException("503")
+        return generated
+    }
+
+    override suspend fun fetchStats(): SaveStats = stats
 }

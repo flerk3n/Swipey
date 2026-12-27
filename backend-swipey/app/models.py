@@ -58,6 +58,12 @@ class SwipeResponse(BaseModel):
     saved: bool
 
 
+class StatsResponse(BaseModel):
+    saved_today: int
+    saved_this_week: int
+    streak_days: int
+
+
 # --- Requests ----------------------------------------------------------------
 
 class SwipeRequest(BaseModel):
@@ -65,8 +71,11 @@ class SwipeRequest(BaseModel):
 
 
 class GenerateRequest(BaseModel):
-    niche: str = Field(..., description="tech_reviews | gaming | fashion")
+    niche: str = Field(..., description="A niche id from the catalog")
     count: int = Field(5, ge=1, le=20)
+    topics: List[str] = Field(
+        default_factory=list, max_length=12, description="Sub-topics the user picked"
+    )
 
 
 class TagsUpdateRequest(BaseModel):

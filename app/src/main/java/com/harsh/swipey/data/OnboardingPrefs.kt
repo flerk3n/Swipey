@@ -23,10 +23,16 @@ class OnboardingPrefs(context: Context) {
         get() = prefs.getString(KEY_GOAL, null)
         set(value) = prefs.edit().putString(KEY_GOAL, value).apply()
 
+    /** Sub-topics picked in onboarding; new ideas are generated inside these. */
+    var topics: Set<String>
+        get() = prefs.getStringSet(KEY_TOPICS, emptySet()).orEmpty().toSet()
+        set(value) = prefs.edit().putStringSet(KEY_TOPICS, value).apply()
+
     private companion object {
         const val PREFS_NAME = "swipey_onboarding"
         const val KEY_COMPLETE = "onboarding_complete"
         const val KEY_NICHE = "selected_niche"
         const val KEY_GOAL = "selected_goal"
+        const val KEY_TOPICS = "selected_topics"
     }
 }

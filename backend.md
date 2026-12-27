@@ -4,7 +4,7 @@
 
 ## 1. Objective & Scope
 
-The objective is to build a lightweight, highly robust, and migration-safe backend API layer for **Swipey** (formerly Noped). This backend acts as the central orchestrator: scraping niche trends, processing them through a local/cloud LLM pipeline into unique ideas, checking for duplicates using semantic/keyword history, and handling external integrations (Notion & Google Calendar) for a flawless hackathon demo.
+The objective is to build a lightweight, highly robust, and migration-safe backend API layer for **Swipey** (formerly Noped). This backend acts as the central orchestrator: scraping niche trends, processing them through a local/cloud LLM pipeline into unique ideas, checking for duplicates using semantic/keyword history, and handling external integrations (Notion & Google Calendar) for a reliable first release.
 
 ---
 

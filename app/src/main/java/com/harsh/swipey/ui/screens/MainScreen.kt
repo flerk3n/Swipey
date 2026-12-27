@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.harsh.swipey.data.model.SeedIdeas
+import com.harsh.swipey.data.repository.SaveStats
 import com.harsh.swipey.ui.components.BottomNavPill
 import com.harsh.swipey.ui.components.SwipeyTab
 import com.harsh.swipey.ui.screens.dashboard.DashboardContent
@@ -90,7 +91,7 @@ private fun MainShellPreview() {
                         greeting = "Good morning,",
                         userName = "Editor",
                         savedIdeas = SeedIdeas.deck.take(3),
-                        streak = 3,
+                        stats = SaveStats(savedToday = 1, savedThisWeek = 3, streakDays = 3),
                     ),
                     onKeepSwiping = {},
                     onIdeaClick = {},

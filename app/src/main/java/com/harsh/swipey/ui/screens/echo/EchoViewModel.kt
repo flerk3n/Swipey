@@ -25,6 +25,8 @@ data class EchoUiState(
     val tags: List<String> = emptyList(),
     val notionPushed: Boolean = false,
     val isSendingToNotion: Boolean = false,
+    /** What went wrong with the last script or Notion request, and what to do about it. */
+    val error: String? = null,
 )
 
 /**
@@ -32,8 +34,8 @@ data class EchoUiState(
  * (populated by the navigation back-stack argument).
  *
  * "Generate" calls the backend ([IdeaRepository.expandEcho], a Gemini-backed expansion) and
- * reveals the returned full text with a typewriter animation. If the call fails, it falls
- * back to revealing the idea's description so the screen still does something useful.
+ * reveals the returned full text with a typewriter animation. Failures are shown as
+ * [EchoUiState.error] rather than passing the description off as a script.
  */
 class EchoViewModel(
     savedStateHandle: SavedStateHandle,
@@ -55,12 +57,21 @@ class EchoViewModel(
     /** Generates the expanded content via the backend, then types it out. */
     fun onGenerate() {
         if (_uiState.value.isGenerating) return
-        _uiState.update { it.copy(displayedGenerated = "", isGenerating = true) }
+        _uiState.update { it.copy(displayedGenerated = "", isGenerating = true, error = null) }
         viewModelScope.launch {
             val full = runCatching { repository.expandEcho(ideaId) }
                 .getOrNull()
                 ?.takeIf { it.isNotBlank() }
-                ?: _uiState.value.idea?.description.orEmpty()
+            if (full == null) {
+                _uiState.update {
+                    it.copy(
+                        isGenerating = false,
+                        error = "Couldn't write the script. Check your connection and that a " +
+                            "Gemini key is set on the server, then try again.",
+                    )
+                }
+                return@launch
+            }
 
             for (i in full.indices) {
                 _uiState.update { it.copy(displayedGenerated = full.substring(0, i + 1)) }
@@ -100,10 +111,18 @@ class EchoViewModel(
     /** Push this idea to Notion. */
     fun onSendToNotion() {
         if (_uiState.value.isSendingToNotion) return
-        _uiState.update { it.copy(isSendingToNotion = true) }
+        _uiState.update { it.copy(isSendingToNotion = true, error = null) }
         viewModelScope.launch {
             runCatching { notionRepository.pushIdea(ideaId) }
                 .onSuccess { _uiState.update { it.copy(notionPushed = true) } }
+                .onFailure {
+                    _uiState.update {
+                        it.copy(
+                            error = "Couldn't send this to Notion. Check that Notion is set " +
+                                "up on the server, then try again.",
+                        )
+                    }
+                }
             _uiState.update { it.copy(isSendingToNotion = false) }
         }
     }

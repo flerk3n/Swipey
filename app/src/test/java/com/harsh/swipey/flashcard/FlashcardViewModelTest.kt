@@ -90,7 +90,7 @@ class FlashcardViewModelTest {
             }
         }
         advanceUntilIdle()
-        assertEquals(FlashcardUiState.Empty, vm.uiState.value)
+        assertEquals(FlashcardUiState.Empty(), vm.uiState.value)
     }
 
     @Test
@@ -103,11 +103,28 @@ class FlashcardViewModelTest {
             }
         }
         advanceUntilIdle()
-        assertEquals(FlashcardUiState.Empty, vm.uiState.value)
+        assertEquals(FlashcardUiState.Empty(), vm.uiState.value)
 
         vm.reset()
         advanceUntilIdle()
         assertEquals(SeedIdeas.deck.size, content(vm).cards.size)
+    }
+
+    @Test
+    fun `an empty deck asks for new ideas in the chosen topics`() = runTest {
+        val repo = FakeIdeaRepository().apply { generated = SeedIdeas.deck.take(3) }
+        val vm = FlashcardViewModel(repo, niche = "food", topics = setOf("Kitchen hacks"))
+        advanceUntilIdle()
+        assertEquals("food" to setOf("Kitchen hacks"), repo.lastGenerate)
+        assertEquals(3, content(vm).cards.size)
+    }
+
+    @Test
+    fun `a failed refill explains itself instead of showing an error page`() = runTest {
+        val repo = FakeIdeaRepository().apply { failGenerate = true }
+        val vm = FlashcardViewModel(repo, niche = "food")
+        advanceUntilIdle()
+        assertTrue((vm.uiState.value as FlashcardUiState.Empty).message!!.contains("Gemini key"))
     }
 
     @Test

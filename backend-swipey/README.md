@@ -7,7 +7,7 @@ expanded scripts with Google Gemini.
 Runs on one laptop; reachable from your phone on the same Wi-Fi. See `PRD.md` for the full
 spec.
 
-> The core swipe loop works **without** a Gemini key — 20 seed ideas (tech reviews + gaming)
+> The core swipe loop works **without** a Gemini key — 30 starter ideas (tech, gaming, fashion)
 > are served from SQLite. A key only unlocks `/generate` and `/ideas/{id}/echo`.
 
 ---
@@ -38,30 +38,10 @@ The SQLite file is created automatically at `data/swipey.db` and seeded on first
    ```
 2. From the phone's browser, confirm it reaches:
    `http://<LAPTOP_IP>:8000/api/v1/health`
-3. Point the Android app's base URL at `http://<LAPTOP_IP>:8000/api/v1/`.
+3. Set `SWIPEY_API_BASE=http://<LAPTOP_IP>:8000/` in `local.properties` and reinstall the app.
 
-### Android cleartext (HTTP) note
-
-Local dev is plain HTTP, which Android blocks by default. Allow cleartext for your LAN IP
-via a network security config (do **not** ship this to production):
-
-`app/src/main/res/xml/network_security_config.xml`
-```xml
-<?xml version="1.0" encoding="utf-8"?>
-<network-security-config>
-    <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="true">10.0.2.2</domain>   <!-- emulator -> host -->
-        <domain includeSubdomains="true">192.168.0.0</domain> <!-- replace with your LAN IP -->
-    </domain-config>
-</network-security-config>
-```
-Reference it in `AndroidManifest.xml`:
-```xml
-<application
-    android:networkSecurityConfig="@xml/network_security_config"
-    ... >
-```
-The emulator reaches the host machine at `http://10.0.2.2:8000/`.
+The app already allows plain HTTP in debug builds, so nothing else needs changing. Set the address
+with `SWIPEY_API_BASE` in the project's `local.properties`; see the main README.
 
 ---
 
@@ -76,7 +56,8 @@ The emulator reaches the host machine at `http://10.0.2.2:8000/`.
 | GET | `/ideas/saved` | saved/approved ideas |
 | DELETE | `/ideas/{id}/saved` | unsave |
 | POST | `/ideas/{id}/echo` | generate + return the expanded full text (Gemini) |
-| POST | `/generate` | body `{ "niche", "count" }` → run the generation pipeline |
+| POST | `/generate` | body `{ "niche", "count", "topics" }` → write new ideas for any of the 20 niches |
+| GET | `/stats?utc_offset_minutes=330` | saves today, saves this week, day streak |
 | GET | `/catalog/niches` | the showcase niches |
 
 Idea responses match the app's `IdeaModel`: `{ id, category, title, description, tags }`.
@@ -110,7 +91,8 @@ curl -X POST $BASE/ideas/<IDEA_ID>/echo
 
 - **SQLite** (`app/database.py`, `app/schema.sql`) — idempotent schema, `UNIQUE(user_id, title)`
   keeps ingestion duplicate-free.
-- **Seed** (`app/seed.py`) — 10 tech + 10 gaming ideas, plus curated trend snippets per niche.
+- **Seed** (`app/seed.py`) — 10 tech, 10 gaming and 10 fashion ideas given to each user on their
+  first deck request, plus curated trend snippets per niche.
 - **Generation** (`app/services/gemini.py`) — one Gemini call returns N structured ideas
   (title, description, full_text, content_type, tags, 10-word `summary_tokens`).
 - **Dedup** (`app/services/dedup.py`) — Jaccard overlap on `summary_tokens`, threshold `0.6`.

@@ -35,6 +35,17 @@ data class EchoResponseDto(
     val generated: Boolean,
 )
 
+/** Request body for POST /generate. */
+data class GenerateBody(val niche: String, val count: Int, val topics: List<String>)
+
+data class GenerateResponseDto(val ideas: List<IdeaDto> = emptyList())
+
+data class StatsDto(
+    @SerializedName("saved_today") val savedToday: Int = 0,
+    @SerializedName("saved_this_week") val savedThisWeek: Int = 0,
+    @SerializedName("streak_days") val streakDays: Int = 0,
+)
+
 data class HealthDto(
     val status: String,
     @SerializedName("gemini_enabled") val geminiEnabled: Boolean,

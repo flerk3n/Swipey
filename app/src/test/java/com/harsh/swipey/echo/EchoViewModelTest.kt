@@ -31,12 +31,15 @@ class EchoViewModelTest {
     @After
     fun tearDown() = SavedIdeasStore.clear()
 
-    private fun vmFor(id: String): EchoViewModel {
+    private fun vmFor(
+        id: String,
+        repository: FakeIdeaRepository = FakeIdeaRepository(SeedIdeas.deck),
+    ): EchoViewModel {
         // EchoViewModel resolves the idea from the saved cache; seed it when the id is known.
         SeedIdeas.deck.firstOrNull { it.id == id }?.let { SavedIdeasStore.add(it) }
         return EchoViewModel(
             SavedStateHandle(mapOf("ideaId" to id)),
-            FakeIdeaRepository(SeedIdeas.deck),
+            repository,
         )
     }
 
@@ -59,6 +62,16 @@ class EchoViewModelTest {
         vm.onGenerate()
         advanceUntilIdle()
         assertEquals(seed.description, vm.uiState.value.displayedGenerated)
+        assertFalse(vm.uiState.value.isGenerating)
+    }
+
+    @Test
+    fun `a failed script shows an error, not the description`() = runTest {
+        val vm = vmFor(seed.id, FakeIdeaRepository(SeedIdeas.deck).apply { failEcho = true })
+        vm.onGenerate()
+        advanceUntilIdle()
+        assertEquals("", vm.uiState.value.displayedGenerated)
+        assertTrue(vm.uiState.value.error!!.startsWith("Couldn't write the script"))
         assertFalse(vm.uiState.value.isGenerating)
     }
 

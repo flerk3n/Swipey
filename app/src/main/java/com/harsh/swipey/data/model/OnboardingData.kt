@@ -8,11 +8,13 @@ data class Niche(
     val topics: List<String>,
 )
 
-/** A posting-volume commitment (onboarding step 3). */
+/** A posting-volume commitment (onboarding step 3): [target] saved ideas per day or week. */
 data class Goal(
     val id: String,
     val title: String,
     val subtitle: String,
+    val target: Int,
+    val weekly: Boolean = false,
 )
 
 /**
@@ -22,10 +24,10 @@ data class Goal(
 object OnboardingData {
 
     val goals = listOf(
-        Goal("casual", "Casual", "A few ideas each week"),
-        Goal("consistent", "Consistent", "One fresh idea every day"),
-        Goal("ambitious", "Ambitious", "Three ideas every day"),
-        Goal("pro", "Pro", "Ten ideas a day"),
+        Goal("casual", "Casual", "Three ideas each week", target = 3, weekly = true),
+        Goal("consistent", "Consistent", "One fresh idea every day", target = 1),
+        Goal("ambitious", "Ambitious", "Three ideas every day", target = 3),
+        Goal("pro", "Pro", "Ten ideas a day", target = 10),
     )
 
     val niches = listOf(
@@ -130,6 +132,9 @@ object OnboardingData {
             "Supercar content", "Racing & motorsport", "Car tech & features", "Road trip content",
         )),
     )
+
+    /** The user's goal, or [goals]' "Consistent" when none was picked. */
+    fun goalById(id: String?): Goal = goals.firstOrNull { it.id == id } ?: goals[1]
 
     fun nicheById(id: String?): Niche? = niches.firstOrNull { it.id == id }
 }

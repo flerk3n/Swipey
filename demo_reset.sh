@@ -32,11 +32,13 @@ rm -rf "$BACKEND_DIR/data"
 info "Seeding 30 fresh cards (10 tech · 10 gaming · 10 fashion)…"
 cd "$BACKEND_DIR"
 "$VENV" - <<'PY'
+from app.config import settings
 from app.database import init_db
+from app.seed import seed_starter_deck
 init_db()
-import sqlite3, os
-db = os.path.join(os.path.dirname(__file__), 'data', 'swipey.db')
-c = sqlite3.connect(db)
+seed_starter_deck(settings.default_user_id)
+import sqlite3
+c = sqlite3.connect(settings.database_path)
 rows = dict(c.execute('SELECT niche, COUNT(*) FROM ideas GROUP BY niche'))
 total = sum(rows.values())
 print(f"  Seeded {total} ideas: {rows}")

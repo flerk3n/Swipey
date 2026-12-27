@@ -94,12 +94,15 @@ def insert_idea(
             )
     except sqlite3.IntegrityError:
         return None
-    return get_idea(idea_id)
+    return get_idea(user_id, idea_id)
 
 
-def get_idea(idea_id: str) -> Optional[Dict]:
+def get_idea(user_id: str, idea_id: str) -> Optional[Dict]:
+    """One idea, or None if it does not exist or belongs to someone else."""
     with get_connection() as conn:
-        row = conn.execute("SELECT * FROM ideas WHERE id = ?", (idea_id,)).fetchone()
+        row = conn.execute(
+            "SELECT * FROM ideas WHERE id = ? AND user_id = ?", (idea_id, user_id)
+        ).fetchone()
     return _row_to_dict(row) if row else None
 
 
@@ -192,6 +195,15 @@ def list_saved(user_id: str) -> List[Dict]:
     return [_row_to_dict(r) for r in rows]
 
 
+def list_saved_times(user_id: str) -> List[str]:
+    """ISO timestamps of every save, for streaks and daily targets."""
+    with get_connection() as conn:
+        rows = conn.execute(
+            "SELECT created_at FROM saved_ideas WHERE user_id = ?", (user_id,)
+        ).fetchall()
+    return [r["created_at"] for r in rows]
+
+
 def is_saved(user_id: str, idea_id: str) -> bool:
     with get_connection() as conn:
         row = conn.execute(
@@ -244,10 +256,12 @@ def list_markers(user_id: str, limit: int = 20) -> List[str]:
     return [r["marker"] for r in rows]
 
 
-def count_ideas() -> int:
+def has_ideas(user_id: str) -> bool:
     with get_connection() as conn:
-        row = conn.execute("SELECT COUNT(*) AS c FROM ideas").fetchone()
-    return int(row["c"]) if row else 0
+        row = conn.execute(
+            "SELECT 1 FROM ideas WHERE user_id = ? LIMIT 1", (user_id,)
+        ).fetchone()
+    return row is not None
 
 
 # --- Profile -----------------------------------------------------------------

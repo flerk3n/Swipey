@@ -133,7 +133,7 @@ fun ProfileContent(
                 )
                 StatCard(
                     value = state.goalTitle ?: "—",
-                    label = "Daily goal",
+                    label = "Goal",
                     modifier = Modifier.weight(1f),
                 )
             }
