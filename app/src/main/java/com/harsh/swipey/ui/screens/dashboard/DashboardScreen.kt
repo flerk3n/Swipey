@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,9 +45,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.harsh.swipey.data.SavedIdeasStore
+import com.harsh.swipey.data.model.Goal
 import com.harsh.swipey.data.model.IdeaModel
 import com.harsh.swipey.data.model.SeedIdeas
+import com.harsh.swipey.data.repository.SaveStats
 import com.harsh.swipey.ui.components.GhostButton
 import com.harsh.swipey.ui.components.PrimaryButton
 import com.harsh.swipey.ui.components.SwipeyIcons
@@ -61,7 +65,6 @@ import com.harsh.swipey.ui.theme.SwipeyOnSurfaceMuted
 import com.harsh.swipey.ui.theme.SwipeyOutline
 import com.harsh.swipey.ui.theme.SwipeyTheme
 import com.harsh.swipey.ui.theme.buildMixedHeadline
-import androidx.lifecycle.viewmodel.compose.viewModel
 
 /**
  * Dashboard screen — wired to [DashboardViewModel] (reads the shared saved-ideas store).
@@ -75,6 +78,7 @@ fun DashboardScreen(
     viewModel: DashboardViewModel = viewModel(factory = DashboardViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { viewModel.refresh() }
     DashboardContent(
         state = state,
         onKeepSwiping = onKeepSwiping,
@@ -106,7 +110,7 @@ fun DashboardContent(
             contentPadding = PaddingValues(bottom = 120.dp),
         ) {
             // Top bar
-            item { DashboardTopBar(streak = state.streak) }
+            item { DashboardTopBar(streak = state.stats.streakDays) }
 
             // Greeting
             item {
@@ -124,8 +128,8 @@ fun DashboardContent(
             // Goal card
             item {
                 GoalCard(
-                    saved = state.savedCount,
-                    target = state.dailyTarget,
+                    saved = state.savedInPeriod,
+                    goal = state.goal,
                     progress = progress,
                     onKeepSwiping = onKeepSwiping,
                     modifier = Modifier
@@ -274,7 +278,7 @@ private fun DashboardTopBar(streak: Int) {
 @Composable
 private fun GoalCard(
     saved: Int,
-    target: Int,
+    goal: Goal,
     progress: Float,
     onKeepSwiping: () -> Unit,
     modifier: Modifier = Modifier,
@@ -333,7 +337,7 @@ private fun GoalCard(
             ) {
                 Column {
                     Text(
-                        text = "DAILY TARGET",
+                        text = if (goal.weekly) "THIS WEEK" else "TODAY",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp,
@@ -351,7 +355,7 @@ private fun GoalCard(
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = "/ $target",
+                            text = "/ ${goal.target}",
                             style = MaterialTheme.typography.titleMedium,
                             color = SwipeyOnSurfaceMuted,
                             modifier = Modifier.padding(bottom = 8.dp),
@@ -494,7 +498,7 @@ private fun DashboardWithIdeasPreview() {
                     greeting = "Good morning,",
                     userName = "Editor",
                     savedIdeas = SeedIdeas.deck.take(3),
-                    streak = 3,
+                    stats = SaveStats(savedToday = 1, savedThisWeek = 3, streakDays = 3),
                 ),
                 onKeepSwiping = {},
                 onIdeaClick = {},
@@ -513,7 +517,6 @@ private fun DashboardEmptyPreview() {
                     greeting = "Good evening,",
                     userName = "Editor",
                     savedIdeas = emptyList(),
-                    streak = 0,
                 ),
                 onKeepSwiping = {},
                 onIdeaClick = {},
@@ -538,7 +541,7 @@ private fun DashboardLargeFontPreview() {
                     greeting = "Good morning,",
                     userName = "Editor",
                     savedIdeas = SeedIdeas.deck.take(3),
-                    streak = 3,
+                    stats = SaveStats(savedToday = 1, savedThisWeek = 3, streakDays = 3),
                 ),
                 onKeepSwiping = {},
                 onIdeaClick = {},

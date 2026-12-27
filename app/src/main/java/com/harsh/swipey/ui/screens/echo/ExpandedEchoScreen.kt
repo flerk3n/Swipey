@@ -1,6 +1,7 @@
 package com.harsh.swipey.ui.screens.echo
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,12 +47,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.harsh.swipey.data.model.IdeaModel
@@ -61,9 +59,9 @@ import com.harsh.swipey.ui.components.PrimaryButton
 import com.harsh.swipey.ui.components.SecondaryButton
 import com.harsh.swipey.ui.components.SwipeyTag
 import com.harsh.swipey.ui.theme.AccentViolet
-import com.harsh.swipey.ui.theme.InstrumentSerif
 import com.harsh.swipey.ui.theme.Spacing
 import com.harsh.swipey.ui.theme.SwipeyCardSurface
+import com.harsh.swipey.ui.theme.SwipeyErrorText
 import com.harsh.swipey.ui.theme.SwipeyLime
 import com.harsh.swipey.ui.theme.SwipeyOnSurface
 import com.harsh.swipey.ui.theme.SwipeyOnSurfaceMuted
@@ -89,6 +87,7 @@ fun ExpandedEchoScreen(
         tags = state.tags,
         notionPushed = state.notionPushed,
         isSendingToNotion = state.isSendingToNotion,
+        error = state.error,
         onBack = onBack,
         onGenerate = viewModel::onGenerate,
         onSendToNotion = viewModel::onSendToNotion,
@@ -111,6 +110,7 @@ fun ExpandedEchoContent(
     tags: List<String>,
     notionPushed: Boolean = false,
     isSendingToNotion: Boolean = false,
+    error: String? = null,
     onBack: () -> Unit,
     onGenerate: () -> Unit,
     onSendToNotion: () -> Unit = {},
@@ -172,10 +172,7 @@ fun ExpandedEchoContent(
                 // Idea title
                 Text(
                     text = idea.title,
-                    fontFamily = InstrumentSerif,
-                    fontStyle = FontStyle.Italic,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 32.sp,
+                    style = MaterialTheme.typography.headlineLarge,
                     color = SwipeyOnSurface,
                 )
                 Spacer(Modifier.height(Spacing.xl))
@@ -186,6 +183,14 @@ fun ExpandedEchoContent(
                     placeholder = idea.description,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (error != null) {
+                    Spacer(Modifier.height(Spacing.md))
+                    Text(
+                        text = error,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = SwipeyErrorText,
+                    )
+                }
                 Spacer(Modifier.height(Spacing.xl))
 
                 // Tags
@@ -211,6 +216,7 @@ fun ExpandedEchoContent(
                         modifier = Modifier
                             .clip(CircleShape)
                             .background(SwipeyCardSurface)
+                            .clickable { showTagSheet = true }
                             .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),

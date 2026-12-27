@@ -2,10 +2,19 @@ package com.harsh.swipey.data.repository
 
 import com.harsh.swipey.data.SavedIdeasStore
 import com.harsh.swipey.data.model.IdeaModel
+import com.harsh.swipey.data.remote.GenerateBody
 import com.harsh.swipey.data.remote.SwipeBody
 import com.harsh.swipey.data.remote.SwipeyApi
 import com.harsh.swipey.data.remote.toDomain
+import java.util.TimeZone
 import kotlinx.coroutines.flow.StateFlow
+
+/** Saves counted on the user's own clock, and consecutive days with at least one save. */
+data class SaveStats(
+    val savedToday: Int = 0,
+    val savedThisWeek: Int = 0,
+    val streakDays: Int = 0,
+)
 
 /**
  * Gateway between the app and the backend swipe API. The UI keeps observing
@@ -39,6 +48,11 @@ interface IdeaRepository {
 
     /** Expand one idea into a full script (Gemini). Returns the full text. */
     suspend fun expandEcho(ideaId: String): String
+
+    /** Write new ideas for a niche, steered by [topics] and by what the user has skipped. */
+    suspend fun generate(niche: String, topics: Set<String>, count: Int = 5): List<IdeaModel>
+
+    suspend fun fetchStats(): SaveStats
 }
 
 /** Retrofit-backed implementation. */
@@ -83,4 +97,18 @@ class RemoteIdeaRepository(
 
     override suspend fun expandEcho(ideaId: String): String =
         api.echo(ideaId).fullText
+
+    override suspend fun generate(
+        niche: String,
+        topics: Set<String>,
+        count: Int,
+    ): List<IdeaModel> =
+        api.generate(GenerateBody(niche, count, topics.toList())).ideas.map { it.toDomain() }
+
+    override suspend fun fetchStats(): SaveStats {
+        val offsetMinutes = TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000
+        return api.getStats(offsetMinutes).let {
+            SaveStats(it.savedToday, it.savedThisWeek, it.streakDays)
+        }
+    }
 }

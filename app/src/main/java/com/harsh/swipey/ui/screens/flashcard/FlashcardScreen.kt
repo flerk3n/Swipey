@@ -52,7 +52,6 @@ import com.harsh.swipey.ui.components.CircularActionButton
 import com.harsh.swipey.ui.components.IdeaCard
 import com.harsh.swipey.ui.components.PrimaryButton
 import com.harsh.swipey.ui.components.SaveToast
-import com.harsh.swipey.ui.components.SwipeyIcons
 import com.harsh.swipey.ui.theme.ApproveColor
 import com.harsh.swipey.ui.theme.InstrumentSerif
 import com.harsh.swipey.ui.theme.Spacing
@@ -95,7 +94,7 @@ fun FlashcardScreen(
 
     FlashcardContent(
         uiState = uiState,
-        streak = saved.size,
+        savedCount = saved.size,
         toastVisible = toastVisible,
         toastMessage = toastMessage,
         onSwiped = { idea, direction ->
@@ -125,7 +124,7 @@ fun FlashcardScreen(
 @Composable
 fun FlashcardContent(
     uiState: FlashcardUiState,
-    streak: Int,
+    savedCount: Int,
     toastVisible: Boolean,
     toastMessage: String,
     onSwiped: (IdeaModel, SwipeDirection) -> Unit,
@@ -142,7 +141,7 @@ fun FlashcardContent(
                     .fillMaxSize()
                     .statusBarsPadding(),
             ) {
-                FlashcardTopBar(streak = streak)
+                FlashcardTopBar(savedCount = savedCount)
 
                 Box(
                     modifier = Modifier
@@ -153,7 +152,8 @@ fun FlashcardContent(
                 ) {
                     when (val state = uiState) {
                         FlashcardUiState.Loading -> LoadingSkeleton()
-                        FlashcardUiState.Empty -> EmptyState(onReset = onReset)
+                        FlashcardUiState.Generating -> GeneratingState()
+                        is FlashcardUiState.Empty -> EmptyState(state.message, onReset = onReset)
                         is FlashcardUiState.Error -> ErrorState(
                             message = state.message,
                             onRetry = onReset,
@@ -195,7 +195,7 @@ fun FlashcardContent(
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun FlashcardTopBar(streak: Int) {
+private fun FlashcardTopBar(savedCount: Int) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -208,13 +208,13 @@ private fun FlashcardTopBar(streak: Int) {
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Icon(
-                imageVector = SwipeyIcons.Flame,
+                imageVector = Icons.Filled.Favorite,
                 contentDescription = "Saved ideas",
                 tint = SwipeyLime,
                 modifier = Modifier.size(20.dp),
             )
             Text(
-                text = streak.toString(),
+                text = savedCount.toString(),
                 style = MaterialTheme.typography.titleSmall,
                 color = SwipeyOnSurface,
             )
@@ -293,27 +293,40 @@ private fun LoadingSkeleton() {
 }
 
 @Composable
-private fun EmptyState(onReset: () -> Unit) {
+private fun GeneratingState() {
+    Box(contentAlignment = Alignment.Center) {
+        LoadingSkeleton()
+        Text(
+            text = "Writing new ideas",
+            style = MaterialTheme.typography.headlineMedium,
+            color = SwipeyOnSurface,
+        )
+    }
+}
+
+@Composable
+private fun EmptyState(message: String?, onReset: () -> Unit) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = "ALL CAUGHT UP",
+            text = "All caught up",
             style = MaterialTheme.typography.headlineLarge,
             color = SwipeyOnSurface,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(Spacing.md))
         Text(
-            text = "You've swiped through every idea for now. Check your saved ideas, or " +
-                "start the deck over.",
+            text = message
+                ?: "You've swiped every idea in this deck. The next ones will steer clear of " +
+                    "what you skipped.",
             style = MaterialTheme.typography.bodyLarge,
             color = SwipeyOnSurfaceMuted,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(Spacing.xl))
-        PrimaryButton(text = "Start over", onClick = onReset)
+        PrimaryButton(text = "Get new ideas", onClick = onReset)
     }
 }
 
@@ -324,7 +337,7 @@ private fun ErrorState(message: String, onRetry: () -> Unit) {
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = "CAN'T LOAD IDEAS",
+            text = "Can't load ideas",
             style = MaterialTheme.typography.headlineLarge,
             color = SwipeyOnSurface,
             textAlign = TextAlign.Center,
@@ -352,7 +365,7 @@ private fun FlashcardContentPreview() {
         Surface(color = MaterialTheme.colorScheme.background) {
             FlashcardContent(
                 uiState = FlashcardUiState.Content(SeedIdeas.deck),
-                streak = 3,
+                savedCount = 3,
                 toastVisible = false,
                 toastMessage = "",
                 onSwiped = { _, _ -> },
@@ -372,7 +385,7 @@ private fun FlashcardLoadingPreview() {
         Surface(color = MaterialTheme.colorScheme.background) {
             FlashcardContent(
                 uiState = FlashcardUiState.Loading,
-                streak = 0,
+                savedCount = 0,
                 toastVisible = false,
                 toastMessage = "",
                 onSwiped = { _, _ -> },
@@ -391,8 +404,8 @@ private fun FlashcardEmptyPreview() {
     SwipeyTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
             FlashcardContent(
-                uiState = FlashcardUiState.Empty,
-                streak = 5,
+                uiState = FlashcardUiState.Empty(),
+                savedCount = 5,
                 toastVisible = false,
                 toastMessage = "",
                 onSwiped = { _, _ -> },
@@ -412,7 +425,7 @@ private fun FlashcardToastPreview() {
         Surface(color = MaterialTheme.colorScheme.background) {
             FlashcardContent(
                 uiState = FlashcardUiState.Content(SeedIdeas.deck),
-                streak = 4,
+                savedCount = 4,
                 toastVisible = true,
                 toastMessage = "Saved to your ideas",
                 onSwiped = { _, _ -> },
@@ -434,7 +447,7 @@ private fun FlashcardErrorPreview() {
                 uiState = FlashcardUiState.Error(
                     "Couldn't reach the server. Check that the backend is running.",
                 ),
-                streak = 0,
+                savedCount = 0,
                 toastVisible = false,
                 toastMessage = "",
                 onSwiped = { _, _ -> },

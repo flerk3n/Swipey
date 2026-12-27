@@ -36,6 +36,12 @@ interface SwipeyApi {
     @POST("api/v1/ideas/{id}/echo")
     suspend fun echo(@Path("id") id: String): EchoResponseDto
 
+    @POST("api/v1/generate")
+    suspend fun generate(@Body body: GenerateBody): GenerateResponseDto
+
+    @GET("api/v1/stats")
+    suspend fun getStats(@Query("utc_offset_minutes") utcOffsetMinutes: Int): StatsDto
+
     @GET("api/v1/profile")
     suspend fun getProfile(): ProfileDto
 

@@ -9,16 +9,18 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.harsh.swipey.data.OnboardingPrefs
 import com.harsh.swipey.data.SavedIdeasStore
 import com.harsh.swipey.data.ServiceLocator
+import com.harsh.swipey.data.model.Goal
 import com.harsh.swipey.data.model.IdeaModel
+import com.harsh.swipey.data.model.OnboardingData
 import com.harsh.swipey.data.repository.IdeaRepository
+import com.harsh.swipey.data.repository.SaveStats
+import java.util.Calendar
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.util.Calendar
-
-const val DAILY_TARGET = 10
 
 /** Maps an onboarding niche id to a display persona name. Shared by Dashboard + Profile. */
 fun nicheDisplayName(nicheId: String?): String = when (nicheId) {
@@ -36,19 +38,20 @@ fun nicheDisplayName(nicheId: String?): String = when (nicheId) {
 }
 
 /**
- * Dashboard state derived from the shared saved-ideas cache (kept in sync by the repository).
- * Greeting is time-of-day based; streak is a simple count for now (per the roadmap).
+ * Dashboard state: saved ideas from the shared cache, plus progress toward the goal picked in
+ * onboarding. Greeting is time-of-day based.
  */
 data class DashboardUiState(
     val greeting: String = "Good day,",
     val userName: String = "Editor",
     val savedIdeas: List<IdeaModel> = emptyList(),
-    val dailyTarget: Int = DAILY_TARGET,
-    val streak: Int = 0,
+    val goal: Goal = OnboardingData.goalById(null),
+    val stats: SaveStats = SaveStats(),
 ) {
-    val savedCount: Int get() = savedIdeas.size
+    /** Ideas saved so far in the goal's period (today, or this week). */
+    val savedInPeriod: Int get() = if (goal.weekly) stats.savedThisWeek else stats.savedToday
     val progress: Float
-        get() = savedCount.coerceAtMost(dailyTarget).toFloat() / dailyTarget
+        get() = savedInPeriod.coerceAtMost(goal.target).toFloat() / goal.target
 }
 
 /** Reads saved ideas (kept in sync by the repository) and exposes derived dashboard state. */
@@ -59,23 +62,33 @@ class DashboardViewModel(
 
     private val prefs: OnboardingPrefs? = app?.let { OnboardingPrefs(it) }
 
+    private val stats = MutableStateFlow(SaveStats())
+
     init {
-        viewModelScope.launch { runCatching { repository.refreshSaved() } }
+        refresh()
     }
 
-    val uiState: StateFlow<DashboardUiState> = repository.saved
-        .map(::toState)
+    val uiState: StateFlow<DashboardUiState> = combine(repository.saved, stats, ::toState)
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = toState(repository.saved.value),
+            initialValue = toState(repository.saved.value, stats.value),
         )
 
-    private fun toState(saved: List<IdeaModel>) = DashboardUiState(
+    /** Called each time the dashboard is shown, so new saves count straight away. */
+    fun refresh() {
+        viewModelScope.launch {
+            runCatching { repository.refreshSaved() }
+            runCatching { repository.fetchStats() }.onSuccess { stats.value = it }
+        }
+    }
+
+    private fun toState(saved: List<IdeaModel>, stats: SaveStats) = DashboardUiState(
         greeting = greetingForHour(currentHour()),
         userName = nicheDisplayName(prefs?.nicheId),
         savedIdeas = saved,
-        streak = saved.size,
+        goal = OnboardingData.goalById(prefs?.goalId),
+        stats = stats,
     )
 
     private fun currentHour(): Int =
