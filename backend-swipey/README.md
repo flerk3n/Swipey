@@ -76,7 +76,8 @@ The emulator reaches the host machine at `http://10.0.2.2:8000/`.
 | GET | `/ideas/saved` | saved/approved ideas |
 | DELETE | `/ideas/{id}/saved` | unsave |
 | POST | `/ideas/{id}/echo` | generate + return the expanded full text (Gemini) |
-| POST | `/generate` | body `{ "niche", "count" }` → run the generation pipeline |
+| POST | `/generate` | body `{ "niche", "count", "topics" }` → write new ideas for any of the 20 niches |
+| GET | `/stats?utc_offset_minutes=330` | saves today, saves this week, day streak |
 | GET | `/catalog/niches` | the showcase niches |
 
 Idea responses match the app's `IdeaModel`: `{ id, category, title, description, tags }`.
@@ -110,7 +111,8 @@ curl -X POST $BASE/ideas/<IDEA_ID>/echo
 
 - **SQLite** (`app/database.py`, `app/schema.sql`) — idempotent schema, `UNIQUE(user_id, title)`
   keeps ingestion duplicate-free.
-- **Seed** (`app/seed.py`) — 10 tech + 10 gaming ideas, plus curated trend snippets per niche.
+- **Seed** (`app/seed.py`) — 10 tech, 10 gaming and 10 fashion ideas given to each user on their
+  first deck request, plus curated trend snippets per niche.
 - **Generation** (`app/services/gemini.py`) — one Gemini call returns N structured ideas
   (title, description, full_text, content_type, tags, 10-word `summary_tokens`).
 - **Dedup** (`app/services/dedup.py`) — Jaccard overlap on `summary_tokens`, threshold `0.6`.

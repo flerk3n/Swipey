@@ -44,7 +44,7 @@ def push_to_notion(
             detail="Notion is not configured. Add NOTION_TOKEN and NOTION_DATABASE_ID to .env.",
         )
 
-    idea = repository.get_idea(idea_id)
+    idea = repository.get_idea(user_id, idea_id)
     if not idea:
         raise HTTPException(status_code=404, detail="Idea not found.")
 

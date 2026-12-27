@@ -36,12 +36,7 @@ def get_connection() -> Iterator[sqlite3.Connection]:
 
 
 def init_db() -> None:
-    """Create tables if they do not exist, then seed if the DB is empty."""
+    """Create tables if they do not exist. Starter ideas are added per user on first use."""
     schema = SCHEMA_PATH.read_text(encoding="utf-8")
     with get_connection() as conn:
         conn.executescript(schema)
-
-    # Local import avoids a circular dependency at module load time.
-    from .seed import seed_if_empty
-
-    seed_if_empty()

@@ -4,6 +4,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from .. import repository
+from ..catalog import NICHE_LABELS
 from ..deps import current_user
 from ..models import (
     EchoResponse,
@@ -15,7 +16,7 @@ from ..models import (
     SwipeResponse,
     TagsUpdateRequest,
 )
-from ..seed import NICHES, TRENDS
+from ..seed import NICHES, TRENDS, seed_starter_deck
 from ..services import dedup, feedback
 from ..services.gemini import GeminiUnavailable, expand_echo, generate_ideas
 from ..config import settings
@@ -31,12 +32,14 @@ def get_deck(
     niche: Optional[str] = Query(None, description="Filter the deck to one niche"),
     user_id: str = Depends(current_user),
 ) -> List[IdeaModel]:
+    seed_starter_deck(user_id)
     rows = repository.list_deck(user_id, limit=limit, niche=niche)
     return [repository.to_idea_model(r) for r in rows]
 
 
 @router.get("/ideas/next", response_model=IdeaModel)
 def get_next(user_id: str = Depends(current_user)) -> IdeaModel:
+    seed_starter_deck(user_id)
     row = repository.next_idea(user_id)
     if not row:
         raise HTTPException(status_code=404, detail="No pending ideas. Deck is empty.")
@@ -62,7 +65,7 @@ def swipe(
             detail="action must be one of: approve, reject, save",
         )
 
-    idea = repository.get_idea(idea_id)
+    idea = repository.get_idea(user_id, idea_id)
     if not idea:
         raise HTTPException(status_code=404, detail="Idea not found.")
 
@@ -79,17 +82,18 @@ def swipe(
         feedback.record_rejection(user_id, idea)
         status = "rejected"
     else:  # save
+        repository.set_status(idea_id, "saved")
         repository.record_swipe(user_id, idea_id, "up")
         repository.add_saved(user_id, idea_id)
         saved = True
-        status = idea.get("status", "pending")
+        status = "saved"
 
     return SwipeResponse(id=idea_id, action=action, status=status, saved=saved)
 
 
 @router.delete("/ideas/{idea_id}/saved", response_model=SwipeResponse)
 def unsave(idea_id: str, user_id: str = Depends(current_user)) -> SwipeResponse:
-    idea = repository.get_idea(idea_id)
+    idea = repository.get_idea(user_id, idea_id)
     if not idea:
         raise HTTPException(status_code=404, detail="Idea not found.")
     repository.remove_saved(user_id, idea_id)
@@ -104,18 +108,18 @@ def update_tags(
     body: TagsUpdateRequest,
     user_id: str = Depends(current_user),
 ) -> IdeaModel:
-    idea = repository.get_idea(idea_id)
+    idea = repository.get_idea(user_id, idea_id)
     if not idea:
         raise HTTPException(status_code=404, detail="Idea not found.")
     cleaned = [t.strip() for t in body.tags if t and t.strip()]
     repository.set_tags(idea_id, cleaned)
-    updated = repository.get_idea(idea_id)
+    updated = repository.get_idea(user_id, idea_id)
     return repository.to_idea_model(updated)
 
 
 @router.post("/ideas/{idea_id}/echo", response_model=EchoResponse)
 def echo(idea_id: str, user_id: str = Depends(current_user)) -> EchoResponse:
-    idea = repository.get_idea(idea_id)
+    idea = repository.get_idea(user_id, idea_id)
     if not idea:
         raise HTTPException(status_code=404, detail="Idea not found.")
 
@@ -139,15 +143,17 @@ def echo(idea_id: str, user_id: str = Depends(current_user)) -> EchoResponse:
 @router.post("/generate", response_model=GenerateResponse)
 def generate(body: GenerateRequest, user_id: str = Depends(current_user)) -> GenerateResponse:
     niche = body.niche.strip()
-    if niche not in TRENDS:
-        valid = ", ".join(TRENDS.keys())
+    if niche not in NICHE_LABELS:
+        valid = ", ".join(NICHE_LABELS)
         raise HTTPException(status_code=422, detail="niche must be one of: " + valid)
 
     avoid_block = feedback.negative_prompt_block(user_id)
     trends = TRENDS.get(niche, [])
 
     try:
-        candidates = generate_ideas(niche, body.count, trends, avoid_block)
+        candidates = generate_ideas(
+            niche, body.count, trends, avoid_block, topics=body.topics
+        )
     except GeminiUnavailable as exc:
         raise HTTPException(status_code=503, detail=str(exc))
 

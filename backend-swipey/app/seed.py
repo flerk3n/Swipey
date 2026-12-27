@@ -1,12 +1,11 @@
-"""Static seed data: showcase niches, curated trend snippets, and ~20 ideas.
+"""Static seed data: showcase niches, curated trend snippets, and 30 ideas.
 
 These let the full swipe loop work end-to-end with NO Gemini key. They are
-inserted once, the first time the database is empty.
+inserted once per user, on their first deck request.
 """
 from typing import Dict, List
 
 from . import repository
-from .config import settings
 
 # --- Showcase niches ---------------------------------------------------------
 
@@ -375,12 +374,11 @@ FASHION_IDEAS: List[Dict] = [
 ]
 
 
-def seed_if_empty() -> None:
-    """Insert seed ideas once, only when the ideas table is empty."""
-    if repository.count_ideas() > 0:
+def seed_starter_deck(user_id: str) -> None:
+    """Give a user the starter ideas once, the first time they ask for a deck."""
+    if repository.has_ideas(user_id):
         return
 
-    user = settings.default_user_id
     batches = [
         ("tech_reviews", TECH_IDEAS),
         ("gaming", GAMING_IDEAS),
@@ -389,7 +387,7 @@ def seed_if_empty() -> None:
     for niche, ideas in batches:
         for item in ideas:
             repository.insert_idea(
-                user_id=user,
+                user_id=user_id,
                 niche=niche,
                 content_type=item["content_type"],
                 title=item["title"],

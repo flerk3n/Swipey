@@ -13,6 +13,7 @@ import json
 import re
 from typing import Dict, List, Optional
 
+from ..catalog import NICHE_LABELS
 from ..config import settings
 
 
@@ -70,6 +71,7 @@ def generate_ideas(
     count: int,
     trends: List[str],
     avoid_block: str = "",
+    topics: Optional[List[str]] = None,
 ) -> List[Dict]:
     """Ask Gemini for ``count`` structured content ideas for a niche.
 
@@ -77,8 +79,15 @@ def generate_ideas(
     content_type, tags (list), summary_tokens (str).
     """
     model = _get_model()
-    persona = _NICHE_PERSONA.get(niche, "a content creator")
+    label = NICHE_LABELS.get(niche, niche)
+    persona = _NICHE_PERSONA.get(niche, f"a popular {label} creator")
     trend_lines = "\n".join("- " + t for t in trends) if trends else "- (general evergreen topics)"
+    topics_line = (
+        "The creator covers these topics, so keep every idea inside them: "
+        + ", ".join(topics) + "."
+        if topics
+        else ""
+    )
 
     from ..seed import device_facts_block_for
     facts_block = device_facts_block_for(" ".join(trends) + " " + niche)
@@ -92,7 +101,8 @@ def generate_ideas(
         else ""
     )
 
-    prompt = f"""You are a content strategist for {persona} (niche: "{niche}").
+    prompt = f"""You are a content strategist for {persona} (niche: "{label}").
+{topics_line}
 Generate exactly {count} fresh, specific content ideas.
 
 CURRENT TRENDS (use these as the hook for the trending ideas):

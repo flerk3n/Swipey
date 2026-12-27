@@ -57,3 +57,7 @@ CREATE TABLE IF NOT EXISTS profiles (
     created_at    TEXT NOT NULL,
     updated_at    TEXT NOT NULL
 );
+
+-- Ideas saved before "saved" was its own status were left pending, so they kept coming back.
+UPDATE ideas SET status = 'saved'
+WHERE status = 'pending' AND id IN (SELECT idea_id FROM saved_ideas);
