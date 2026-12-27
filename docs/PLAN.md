@@ -22,7 +22,7 @@
 
 - [x] Landing page with a playable copy of the app
 - [x] MIT licence
-- [ ] Publish the website at https://tryswipey.pages.dev (`npm run deploy` in `website/`)
+- [x] Publish the website at https://tryswipey.pages.dev (`npm run deploy` in `website/`)
 - [ ] Publish an APK on GitHub Releases and link it from the page
 
 ## 4. Accounts and hosting
